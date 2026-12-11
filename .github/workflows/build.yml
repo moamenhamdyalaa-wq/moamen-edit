@@ -68,7 +68,19 @@ jobs:
           echo "Version $VER"
 
       - name: Build release APK
-        run: gradle --no-daemon --stacktrace assembleRelease
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          {
+            echo '### Build errors'
+            echo '```'
+            grep -E "^e: |^w: |FAILURE:|What went wrong|> Task .*FAILED|Could not |error:|Caused by" build.log | head -100
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Collect APK
         run: |
