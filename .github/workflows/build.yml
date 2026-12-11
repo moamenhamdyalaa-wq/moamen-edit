@@ -79,6 +79,8 @@ jobs:
             echo '### Build errors'
             echo '```'
             grep -E "^e: |^w: |FAILURE:|What went wrong|> Task .*FAILED|Could not |error:|Caused by" build.log | head -100
+            echo '--- tail of build log ---'
+            tail -120 build.log || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || true
 
