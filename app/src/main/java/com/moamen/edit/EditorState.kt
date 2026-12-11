@@ -358,8 +358,8 @@ class EditorState(private val ctx: Context) {
         pushUndo()
         val bmp = Engine.loadBitmap(ctx, uri, 2000)
         if (bmp != null) {
-            var b = bmp
-            for (op in ops) b = op.apply(b) ?: b
+            var b: Bitmap = bmp
+            for (op in ops) { val next = op.apply(b); if (next != null) b = next }
             bitmap = b
         }
         cutout = false
