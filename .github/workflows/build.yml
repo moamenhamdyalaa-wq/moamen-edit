@@ -21,6 +21,10 @@ jobs:
 
       - name: Unpack source archive
         run: |
+          if [ -f app/build.gradle ]; then
+            echo "Source tree already in the repo"
+            exit 0
+          fi
           cat src-part-*.b64 | base64 -d | tar xzf -
           echo "Source unpacked"
 
