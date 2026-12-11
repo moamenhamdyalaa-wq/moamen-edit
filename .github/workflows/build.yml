@@ -107,14 +107,22 @@ jobs:
         run: |
           set -x
           export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
           mkdir -p shots
           IMG="system-images;android-30;default;x86_64"
           yes | sdkmanager --licenses > /tmp/sdk.log 2>&1 || true
-          sdkmanager "$IMG" "platforms;android-30" >> /tmp/sdk.log 2>&1 || true
-          echo no | avdmanager create avd -n me -k "$IMG" -d pixel_5 --force > /tmp/avd.log 2>&1 || true
-          ls -la "$HOME/.android/avd" > /tmp/avdlist.log 2>&1 || true
-          nohup emulator -avd me -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
+          sdkmanager --install "$IMG" "platforms;android-30" >> /tmp/sdk.log 2>&1
+          echo "sdkmanager exit: $?"
+          echo no | avdmanager --silent create avd -n me -k "$IMG" --force > /tmp/avd.log 2>&1
+          echo "avdmanager exit: $?"
+          ls -la "$HOME/.android/avd" >> /tmp/avd.log 2>&1 || true
+          if [ ! -f "$HOME/.android/avd/me.ini" ]; then
+            echo "AVD CREATE FAILED"
+            { echo '### AVD create failed'; echo '```'; cat /tmp/avd.log; tail -20 /tmp/sdk.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          nohup emulator -avd me -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
           for i in $(seq 1 48); do
             if adb devices 2>/dev/null | grep -q "emulator-.*device"; then echo "device up after $((i*5))s"; break; fi
             sleep 5
@@ -139,8 +147,7 @@ jobs:
           {
             echo '### Emulator'
             echo '```'
-            echo '--- sdk ---'; tail -15 /tmp/sdk.log 2>/dev/null
-            echo '--- avd ---'; cat /tmp/avd.log 2>/dev/null; cat /tmp/avdlist.log 2>/dev/null
+            echo '--- avd ---'; tail -20 /tmp/avd.log 2>/dev/null
             echo '--- emu ---'; tail -30 /tmp/emu.log 2>/dev/null
             echo '--- logcat ---'; timeout 30 adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -30
             echo '```'
