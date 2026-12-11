@@ -359,7 +359,7 @@ class EditorState(private val ctx: Context) {
         val bmp = Engine.loadBitmap(ctx, uri, 2000)
         if (bmp != null) {
             var b = bmp
-            for (op in ops) b = op.apply(b)
+            for (op in ops) b = op.apply(b) ?: b
             bitmap = b
         }
         cutout = false
