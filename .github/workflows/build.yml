@@ -103,53 +103,38 @@ jobs:
       - name: Screenshots on an emulator
         id: shots
         continue-on-error: true
-        timeout-minutes: 22
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader -camera-back none -camera-front none
+          script: |
+            set -x
+            mkdir -p shots
+            adb install -r "out/MoamenEdit-$VER.apk" || echo "INSTALL FAILED"
+            for s in splash home editor adjust filters text sticker draw crop cutout; do
+              adb shell am start -n com.moamen.edit/.MainActivity --es demo "$s" || true
+              sleep 6
+              adb exec-out screencap -p > "shots/$s.png" || true
+            done
+            adb shell am force-stop com.moamen.edit || true
+            adb shell input keyevent KEYCODE_HOME || true
+            sleep 2
+            adb exec-out screencap -p > shots/launcher.png || true
+            ls -la shots
+
+      - name: Emulator diagnostics
+        if: always()
+        continue-on-error: true
         run: |
-          set -x
-          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
-          export ANDROID_SDK_ROOT=$ANDROID_HOME
-          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
-          mkdir -p shots
-          IMG="system-images;android-30;default;x86_64"
-          yes | sdkmanager --licenses > /tmp/sdk.log 2>&1 || true
-          sdkmanager --install "$IMG" "platforms;android-30" >> /tmp/sdk.log 2>&1
-          echo "sdkmanager exit: $?"
-          echo no | avdmanager --silent create avd -n me -k "$IMG" --force > /tmp/avd.log 2>&1
-          echo "avdmanager exit: $?"
-          ls -la "$HOME/.android/avd" >> /tmp/avd.log 2>&1 || true
-          if [ ! -f "$HOME/.android/avd/me.ini" ]; then
-            echo "AVD CREATE FAILED"
-            { echo '### AVD create failed'; echo '```'; cat /tmp/avd.log; tail -20 /tmp/sdk.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          nohup emulator -avd me -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
-          for i in $(seq 1 48); do
-            if adb devices 2>/dev/null | grep -q "emulator-.*device"; then echo "device up after $((i*5))s"; break; fi
-            sleep 5
-          done
-          for i in $(seq 1 60); do
-            B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            echo "boot=$B"
-            [ "$B" = "1" ] && break
-            sleep 5
-          done
-          timeout 120 adb install -r "out/MoamenEdit-$VER.apk" || echo "INSTALL FAILED"
-          for s in splash home editor adjust filters text sticker draw crop cutout; do
-            timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo "$s" || true
-            sleep 6
-            timeout 30 adb exec-out screencap -p > "shots/$s.png" || true
-          done
-          timeout 20 adb shell am force-stop com.moamen.edit || true
-          timeout 20 adb shell input keyevent KEYCODE_HOME || true
-          sleep 2
-          timeout 30 adb exec-out screencap -p > shots/launcher.png || true
-          ls -la shots
           {
-            echo '### Emulator'
+            echo '### Emulator diagnostics'
             echo '```'
-            echo '--- avd ---'; tail -20 /tmp/avd.log 2>/dev/null
-            echo '--- emu ---'; tail -30 /tmp/emu.log 2>/dev/null
-            echo '--- logcat ---'; timeout 30 adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -30
+            adb devices 2>/dev/null || true
+            adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -40 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || true
 
