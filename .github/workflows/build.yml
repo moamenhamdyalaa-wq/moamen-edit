@@ -153,12 +153,17 @@ jobs:
             sleep 5
           done
           timeout 120 adb install -r "out/MoamenEdit-$VER.apk" || echo "INSTALL FAILED"
-          gradle --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.moamen.edit.ShotTest > /tmp/it.log 2>&1 || true
-          timeout 60 adb pull /sdcard/Android/data/com.moamen.edit/files/shots/. shots/ 2>&1 || true
+          gradle --no-daemon assembleDebug assembleDebugAndroidTest > /tmp/it.log 2>&1 || true
+          adb install -r -t app/build/outputs/apk/debug/app-debug.apk >> /tmp/it.log 2>&1 || true
+          adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> /tmp/it.log 2>&1 || true
+          adb shell am instrument -w -e class com.moamen.edit.ShotTest com.moamen.edit.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1 || true
+          timeout 90 adb pull /sdcard/Android/data/com.moamen.edit/files/shots/. shots/ >> /tmp/it.log 2>&1 || true
           {
             echo '### Instrumented capture'
             echo '```'
-            grep -E "BUILD |error:|e: |Tests on|Starting|FAILED|Exception|No connected" /tmp/it.log | head -40 || true
+            tail -25 /tmp/it.log || true
+            echo '--- instrument ---'
+            tail -30 /tmp/instr.log || true
             echo '--- shots dir ---'
             ls -la shots || true
             echo '```'
