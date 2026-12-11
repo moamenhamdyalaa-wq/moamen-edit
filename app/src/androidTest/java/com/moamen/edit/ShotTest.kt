@@ -25,8 +25,18 @@ class ShotTest {
             .putExtra("demo", name)
         val act = inst.startActivitySync(intent)
         Thread.sleep(waitMs)
+        inst.waitForIdleSync()
+        var tries = 0
+        while (tries < 60) {
+            var w = 0
+            inst.runOnMainSync { w = act.window.decorView.width }
+            if (w > 0) break
+            Thread.sleep(250)
+            tries++
+        }
         inst.runOnMainSync {
             val v = act.window.decorView
+            android.util.Log.i("ShotTest", "capture $name size=" + v.width + "x" + v.height)
             if (v.width > 0 && v.height > 0) {
                 val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
                 v.draw(Canvas(bmp))
