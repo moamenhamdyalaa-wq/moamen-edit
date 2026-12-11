@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -133,8 +133,8 @@ jobs:
           {
             echo '### Emulator diagnostics'
             echo '```'
-            adb devices 2>/dev/null || true
-            adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -40 || true
+            timeout 20 adb devices 2>/dev/null || true
+            timeout 30 adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -40 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || true
 
