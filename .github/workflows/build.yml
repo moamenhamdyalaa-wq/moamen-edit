@@ -172,6 +172,9 @@ jobs:
             ls -la shots || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || true
+          ls -la shots || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
           timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo splash || true
           sleep 8
           timeout 30 adb exec-out screencap -p > shots/splash.png || true
