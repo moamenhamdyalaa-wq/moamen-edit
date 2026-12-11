@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +68,10 @@ fun sparklePath(k: Float): Path {
 fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        p.animateTo(1f, tween(durationMillis = 1250, easing = LinearEasing))
+        // Animation drives the visuals; a plain timer guarantees we hand over even
+        // if the frame clock stalls (seen on software-rendered emulators).
+        launch { p.animateTo(1f, tween(durationMillis = 1250, easing = LinearEasing)) }
+        delay(1700)
         if (!hold) onDone()
     }
     val v = p.value
