@@ -114,13 +114,15 @@ jobs:
           yes | sdkmanager --licenses > /tmp/sdk.log 2>&1 || true
           sdkmanager --install "$IMG" >> /tmp/sdk.log 2>&1
           echo "sdkmanager exit=$?"
-          echo no | avdmanager create avd -n me -k "$IMG" -d pixel_5 --force > /tmp/avd.log 2>&1
+          mkdir -p "$HOME/.android/avd"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo no | avdmanager create avd -n me -k "$IMG" --force > /tmp/avd.log 2>&1
           echo "avdmanager exit=$?"
           ls -la "$HOME/.android/avd" >> /tmp/avd.log 2>&1 || true
           {
             echo '### Emulator setup'
             echo '```'
-            echo '--- avd ---'; cat /tmp/avd.log
+            echo '--- avd ---'; cat /tmp/avd.log; ls -la "$HOME/.android/avd"
             echo '--- sdk tail ---'; tail -5 /tmp/sdk.log
             echo '--- kvm ---'; ls -l /dev/kvm 2>&1; id
             echo '```'
