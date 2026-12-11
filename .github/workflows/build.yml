@@ -94,7 +94,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="محرر صور كامل على الجهاز: قص وتدوير، ضبط، فلاتر، نص عربي، ستيكرات وأشكال، رسم، وإزالة خلفية."
+          NOTES="جديد في 1.1: بعد إزالة الخلفية الصورة بتتحفظ PNG بخلفية شفافة (في الجاليري والمشاركة)، وإصلاحات صغيرة."
           if gh release view "v$VER" >/dev/null 2>&1; then
             gh release upload "v$VER" "out/MoamenEdit-$VER.apk" --clobber
           else
@@ -172,47 +172,11 @@ jobs:
             ls -la shots || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || true
-          ls -la shots || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY" || true
-          timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo splash || true
-          sleep 8
-          timeout 30 adb exec-out screencap -p > shots/splash.png || true
-          timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo home || true
-          sleep 30
-          timeout 30 adb exec-out screencap -p > shots/home.png || true
-          timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo editor || true
-          sleep 20
-          timeout 30 adb exec-out screencap -p > shots/editor-20.png || true
-          sleep 40
-          timeout 30 adb exec-out screencap -p > shots/editor-60.png || true
-          sleep 60
-          timeout 30 adb exec-out screencap -p > shots/editor-120.png || true
-          {
-            echo '### gfxinfo'
-            echo '```'
-            timeout 30 adb shell dumpsys gfxinfo com.moamen.edit 2>/dev/null | head -25 || true
-            echo '--- top ---'
-            timeout 30 adb shell top -n 1 -b 2>/dev/null | head -12 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY" || true
           timeout 30 adb logcat -d -v brief > /tmp/logcat.txt || true
           {
             echo '### App logcat (filtered)'
             echo '```'
             grep -E 'AndroidRuntime|FATAL|ANR in|com\.moamen\.edit' /tmp/logcat.txt | tail -60 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY" || true
-          timeout 20 adb shell am force-stop com.moamen.edit || true
-          timeout 20 adb shell input keyevent KEYCODE_HOME || true
-          sleep 2
-          timeout 30 adb exec-out screencap -p > shots/launcher.png || true
-          ls -la shots
-          {
-            echo '### Emulator log (late)'
-            echo '```'
-            tail -30 /tmp/emu.log
-            echo '--- logcat ---'; timeout 20 adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -30
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || true
 
