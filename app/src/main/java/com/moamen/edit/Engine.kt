@@ -578,11 +578,12 @@ object Engine {
         return bmp
     }
 
-    fun saveToGallery(ctx: Context, bmp: Bitmap, namePrefix: String = "MoamenEdit"): Uri? {
-        val name = namePrefix + "_" + System.currentTimeMillis() + ".jpg"
+    fun saveToGallery(ctx: Context, bmp: Bitmap, namePrefix: String = "MoamenEdit", png: Boolean = false): Uri? {
+        val ext = if (png) "png" else "jpg"
+        val name = namePrefix + "_" + System.currentTimeMillis() + "." + ext
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            put(MediaStore.Images.Media.MIME_TYPE, if (png) "image/png" else "image/jpeg")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MoamenEdit")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
@@ -592,7 +593,8 @@ object Engine {
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         runCatching {
             resolver.openOutputStream(uri)?.use { os ->
-                bmp.compress(Bitmap.CompressFormat.JPEG, 95, os)
+                if (png) bmp.compress(Bitmap.CompressFormat.PNG, 100, os)
+                else bmp.compress(Bitmap.CompressFormat.JPEG, 95, os)
             }
         }.onFailure { return null }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -603,11 +605,14 @@ object Engine {
         return uri
     }
 
-    fun saveToCache(ctx: Context, bmp: Bitmap): File {
+    fun saveToCache(ctx: Context, bmp: Bitmap, png: Boolean = false): File {
         val dir = File(ctx.cacheDir, "share")
         if (!dir.exists()) dir.mkdirs()
-        val f = File(dir, "moamen_edit_" + System.currentTimeMillis() + ".jpg")
-        FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        val f = File(dir, "moamen_edit_" + System.currentTimeMillis() + if (png) ".png" else ".jpg")
+        FileOutputStream(f).use {
+            if (png) bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+            else bmp.compress(Bitmap.CompressFormat.JPEG, 95, it)
+        }
         return f
     }
 }
