@@ -13,6 +13,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,15 @@ fun AppRoot(activity: ComponentActivity, incoming: Uri?, demo: String?) {
     var updateBusy by remember { mutableStateOf<String?>(null) }
     var hasProject by remember { mutableStateOf(false) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    // Timer-based handover: leaves the splash even if the Compose frame clock stalls
+    // (seen on software-rendered emulators).
+    val handler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    DisposableEffect(Unit) {
+        val r = Runnable { splashDone = true }
+        if (demo == null) handler.postDelayed(r, 1800)
+        onDispose { handler.removeCallbacks(r) }
+    }
 
     val pickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
