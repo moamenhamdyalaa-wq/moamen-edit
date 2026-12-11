@@ -103,45 +103,46 @@ jobs:
       - name: Screenshots on an emulator
         id: shots
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 22
         run: |
           set -x
           export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
-          echo "=== kvm ==="; ls -l /dev/kvm || echo "no kvm"
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "system-images;android-30;default;x86_64" "platforms;android-30" > /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          echo no | avdmanager create avd -n me -k "system-images;android-30;default;x86_64" -d pixel_5 --force
-          emulator -avd me -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > /tmp/emu.log 2>&1 &
-          adb start-server
-          adb wait-for-device
-          for i in $(seq 1 90); do
-            B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+          mkdir -p shots
+          IMG="system-images;android-30;default;x86_64"
+          yes | sdkmanager --licenses > /tmp/sdk.log 2>&1 || true
+          sdkmanager "$IMG" "platforms;android-30" >> /tmp/sdk.log 2>&1 || true
+          echo no | avdmanager create avd -n me -k "$IMG" -d pixel_5 --force > /tmp/avd.log 2>&1 || true
+          ls -la "$HOME/.android/avd" > /tmp/avdlist.log 2>&1 || true
+          nohup emulator -avd me -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
+          for i in $(seq 1 48); do
+            if adb devices 2>/dev/null | grep -q "emulator-.*device"; then echo "device up after $((i*5))s"; break; fi
+            sleep 5
+          done
+          for i in $(seq 1 60); do
+            B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
             echo "boot=$B"
             [ "$B" = "1" ] && break
             sleep 5
           done
-          adb shell input keyevent 82 || true
-          mkdir -p shots
-          adb install -r "out/MoamenEdit-$VER.apk" || echo "INSTALL FAILED"
+          timeout 120 adb install -r "out/MoamenEdit-$VER.apk" || echo "INSTALL FAILED"
           for s in splash home editor adjust filters text sticker draw crop cutout; do
-            adb shell am start -n com.moamen.edit/.MainActivity --es demo "$s" || true
+            timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo "$s" || true
             sleep 6
-            adb exec-out screencap -p > "shots/$s.png" || true
+            timeout 30 adb exec-out screencap -p > "shots/$s.png" || true
           done
-          ls -la shots
-          adb shell am force-stop com.moamen.edit || true
-          adb shell input keyevent KEYCODE_HOME || true
+          timeout 20 adb shell am force-stop com.moamen.edit || true
+          timeout 20 adb shell input keyevent KEYCODE_HOME || true
           sleep 2
-          adb shell input swipe 540 2000 540 600 300 || true
-          sleep 3
-          adb exec-out screencap -p > shots/launcher.png || true
+          timeout 30 adb exec-out screencap -p > shots/launcher.png || true
+          ls -la shots
           {
             echo '### Emulator'
             echo '```'
-            tail -40 /tmp/emu.log 2>/dev/null || true
-            echo '--- logcat ---'
-            adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -40 || true
+            echo '--- sdk ---'; tail -15 /tmp/sdk.log 2>/dev/null
+            echo '--- avd ---'; cat /tmp/avd.log 2>/dev/null; cat /tmp/avdlist.log 2>/dev/null
+            echo '--- emu ---'; tail -30 /tmp/emu.log 2>/dev/null
+            echo '--- logcat ---'; timeout 30 adb logcat -d 2>/dev/null | grep -iE "FATAL|AndroidRuntime|moamen" | tail -30
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || true
 
