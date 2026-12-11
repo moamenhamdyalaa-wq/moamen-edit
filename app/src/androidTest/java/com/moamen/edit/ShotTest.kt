@@ -40,7 +40,7 @@ class ShotTest {
             if (v.width > 0 && v.height > 0) {
                 val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
                 v.draw(Canvas(bmp))
-                val dir = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
+                val dir = File(ctx.filesDir, "shots").apply { mkdirs() }
                 FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
