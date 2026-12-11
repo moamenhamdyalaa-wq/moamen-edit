@@ -110,17 +110,6 @@ data class DrawLayer(
     override val opacity: Float = 1f
 ) : Layer()
 
-/** Full undoable state of the edit (bitmap referenced, never mutated in place). */
-data class Snapshot(
-    val bitmap: Bitmap?,
-    val straighten: Float,
-    val crop: RectF,
-    val adjust: Adjust,
-    val filter: FilterKind,
-    val filterIntensity: Float,
-    val layers: List<Layer>
-)
-
 object ModelJson {
 
     fun encode(
