@@ -153,7 +153,7 @@ jobs:
             sleep 5
           done
           timeout 120 adb install -r "out/MoamenEdit-$VER.apk" || echo "INSTALL FAILED"
-          ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.moamen.edit.ShotTest 2>&1 | tail -30 || echo "INSTRUMENTED FAILED"
+          gradle --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.moamen.edit.ShotTest 2>&1 | tail -30 || echo "INSTRUMENTED FAILED"
           timeout 60 adb pull /sdcard/Android/data/com.moamen.edit/files/shots/. shots/ 2>&1 || true
           timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo splash || true
           sleep 8
