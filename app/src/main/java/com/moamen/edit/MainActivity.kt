@@ -163,7 +163,10 @@ fun AppRoot(activity: ComponentActivity, incoming: Uri?, demo: String?) {
 
 private suspend fun loadSample(activity: ComponentActivity, name: String): Bitmap? =
     withContext(Dispatchers.IO) {
-        runCatching { activity.assets.open(name).use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        runCatching {
+            val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+            activity.assets.open(name).use { BitmapFactory.decodeStream(it, null, opts) }
+        }.getOrNull()
     }
 
 private suspend fun applyDemo(state: EditorState, demo: String) {
