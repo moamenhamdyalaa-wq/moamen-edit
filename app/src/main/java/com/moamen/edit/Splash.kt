@@ -28,6 +28,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
@@ -61,8 +67,9 @@ fun sparklePath(k: Float): Path {
 }
 
 /**
- * Animated brand splash: the M draws itself stroke by stroke, the sparkle pops,
- * then the name settles underneath, then the whole thing fades out.
+ * Animated brand splash: the same mark as the launcher icon wipes itself in from
+ * the left (reads as being drawn), the sparkle is part of the mark asset, then the
+ * name settles underneath and the whole thing fades out.
  */
 @Composable
 fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
@@ -75,10 +82,10 @@ fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
         if (!hold) onDone()
     }
     val v = p.value
-    val drawT = (v / 0.5f).coerceIn(0f, 1f)
-    val sparkT = ((v - 0.40f) / 0.22f).coerceIn(0f, 1f)
-    val nameT = ((v - 0.48f) / 0.30f).coerceIn(0f, 1f)
+    val drawT = (v / 0.62f).coerceIn(0f, 1f)
+    val nameT = ((v - 0.50f) / 0.30f).coerceIn(0f, 1f)
     val fadeOut = ((v - 0.88f) / 0.12f).coerceIn(0f, 1f)
+    val mark = imageResource(R.drawable.ic_launcher_foreground)
 
     Box(
         modifier = Modifier
@@ -90,38 +97,24 @@ fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
                     radius = 1400f
                 )
             )
-            .alpha(if (hold) 1f else 1f - fadeOut),
+            .alpha(1f - fadeOut),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Canvas(modifier = Modifier.size(190.dp)) {
-                val k = size.minDimension / 108f
-                val full = markPath(k)
-                val pm = PathMeasure()
-                pm.setPath(full, false)
-                val dst = Path()
-                pm.getSegment(0f, pm.length * drawT, dst, true)
-                drawPath(
-                    dst,
-                    brush = Brush.linearGradient(
-                        listOf(Color(0xFFFFE3A8), Color(0xFFEF9F1C)),
-                        start = Offset(0f, 0f),
-                        end = Offset(0f, size.height)
-                    ),
-                    style = Stroke(width = 8.2f * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
-                if (sparkT > 0f) {
-                    val s = sparkT
-                    val sc = 0.6f + 0.4f * s
-                    drawPath(
-                        sparklePath(k),
-                        color = Color.White.copy(alpha = s),
-                        style = Stroke(width = 0.01f * k, cap = StrokeCap.Round)
-                    )
-                    drawPath(sparklePath(k * sc), color = Color.White.copy(alpha = s))
+                val cut = size.width * drawT
+                if (cut > 0f) {
+                    clipRect(0f, 0f, cut, size.height) {
+                        drawImage(
+                            image = mark,
+                            dstOffset = IntOffset.Zero,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                            filterQuality = FilterQuality.Medium
+                        )
+                    }
                 }
             }
-            Box(Modifier.height(18.dp))
+            Box(Modifier.height(6.dp))
             Text(
                 text = "Moamen Edit",
                 color = Color(0xFFF3EFFF),
