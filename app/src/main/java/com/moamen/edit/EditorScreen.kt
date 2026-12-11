@@ -256,10 +256,15 @@ fun EditorScreen(
                     if (bmp == null) {
                         Toast.makeText(ctx, "مش قادر أجهز الصورة", Toast.LENGTH_LONG).show()
                     } else {
-                        val uri = withContext(Dispatchers.IO) { Engine.saveToGallery(ctx, bmp) }
+                        val png = state.cutout
+                        val uri = withContext(Dispatchers.IO) { Engine.saveToGallery(ctx, bmp, png = png) }
                         Toast.makeText(
                             ctx,
-                            if (uri != null) "اتحفظت في الجاليري" else "مش قادر أكتب في الجاليري",
+                            when {
+                                uri == null -> "مش قادر أكتب في الجاليري"
+                                png -> "اتحفظت PNG بخلفية شفافة"
+                                else -> "اتحفظت في الجاليري"
+                            },
                             Toast.LENGTH_LONG
                         ).show()
                         showExport = false
@@ -273,10 +278,11 @@ fun EditorScreen(
                     exportBusy = false
                     if (bmp != null) {
                         runCatching {
-                            val f = withContext(Dispatchers.IO) { Engine.saveToCache(ctx, bmp) }
+                            val png = state.cutout
+                            val f = withContext(Dispatchers.IO) { Engine.saveToCache(ctx, bmp, png = png) }
                             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", f)
                             val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "image/jpeg"
+                                type = if (png) "image/png" else "image/jpeg"
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
