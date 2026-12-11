@@ -153,11 +153,27 @@ jobs:
             sleep 5
           done
           timeout 120 adb install -r "out/MoamenEdit-$VER.apk" || echo "INSTALL FAILED"
-          for s in splash home editor adjust filters text sticker draw crop cutout; do
-            timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo "$s" || true
-            sleep 25
-            timeout 30 adb exec-out screencap -p > "shots/$s.png" || true
-          done
+          timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo splash || true
+          sleep 8
+          timeout 30 adb exec-out screencap -p > shots/splash.png || true
+          timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo home || true
+          sleep 30
+          timeout 30 adb exec-out screencap -p > shots/home.png || true
+          timeout 20 adb shell am start -n com.moamen.edit/.MainActivity --es demo editor || true
+          sleep 20
+          timeout 30 adb exec-out screencap -p > shots/editor-20.png || true
+          sleep 40
+          timeout 30 adb exec-out screencap -p > shots/editor-60.png || true
+          sleep 60
+          timeout 30 adb exec-out screencap -p > shots/editor-120.png || true
+          {
+            echo '### gfxinfo'
+            echo '```'
+            timeout 30 adb shell dumpsys gfxinfo com.moamen.edit 2>/dev/null | head -25 || true
+            echo '--- top ---'
+            timeout 30 adb shell top -n 1 -b 2>/dev/null | head -12 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
           timeout 30 adb logcat -d -v brief > /tmp/logcat.txt || true
           {
             echo '### App logcat (filtered)'
