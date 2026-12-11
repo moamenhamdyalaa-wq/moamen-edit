@@ -250,7 +250,7 @@ object Engine {
             out = blurred
         }
         if (adjust.vignette > 0.01f) vignette(out, adjust.vignette)
-        drawLayers(out, layers)
+        drawLayers(Canvas(out), layers)
         return out
     }
 
