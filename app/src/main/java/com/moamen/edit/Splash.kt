@@ -34,6 +34,13 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,16 +74,14 @@ fun sparklePath(k: Float): Path {
 }
 
 /**
- * Animated brand splash: the same mark as the launcher icon wipes itself in from
- * the left (reads as being drawn), the sparkle is part of the mark asset, then the
- * name settles underneath and the whole thing fades out.
+ * Animated brand splash: the same mark as the launcher icon wipes in from the
+ * left (reads as being drawn), then the name settles underneath and the whole
+ * thing fades out.
  */
 @Composable
 fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        // Animation drives the visuals; a plain timer guarantees we hand over even
-        // if the frame clock stalls (seen on software-rendered emulators).
         launch { p.animateTo(1f, tween(durationMillis = 1250, easing = LinearEasing)) }
         delay(1700)
         if (!hold) onDone()
@@ -85,7 +90,6 @@ fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
     val drawT = (v / 0.62f).coerceIn(0f, 1f)
     val nameT = ((v - 0.50f) / 0.30f).coerceIn(0f, 1f)
     val fadeOut = ((v - 0.88f) / 0.12f).coerceIn(0f, 1f)
-    val mark = imageResource(R.drawable.ic_launcher_foreground)
 
     Box(
         modifier = Modifier
@@ -101,17 +105,19 @@ fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Canvas(modifier = Modifier.size(190.dp)) {
-                val cut = size.width * drawT
-                if (cut > 0f) {
-                    clipRect(0f, 0f, cut, size.height) {
-                        drawImage(
-                            image = mark,
-                            dstOffset = IntOffset.Zero,
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                            filterQuality = FilterQuality.Medium
-                        )
-                    }
+            Box(Modifier.size(190.dp)) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(drawT)
+                        .clipToBounds()
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.requiredSize(190.dp),
+                        contentScale = ContentScale.FillBounds
+                    )
                 }
             }
             Box(Modifier.height(6.dp))
