@@ -79,8 +79,8 @@ fun SliderRow(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onStart: () -> Unit,
-    onChange: (Float) -> Unit,
-    format: (Float) -> String = { ((it - range.start) / (range.endInclusive - range.start) * 100).roundToInt().toString() }
+    format: (Float) -> String = { ((it - range.start) / (range.endInclusive - range.start) * 100).roundToInt().toString() },
+    onChange: (Float) -> Unit
 ) {
     var dragging by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
