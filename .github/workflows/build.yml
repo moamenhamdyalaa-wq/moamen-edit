@@ -15,6 +15,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      KEYSTORE_PATH: ${{ github.workspace }}/keystore/moamen-edit.jks
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,6 +54,14 @@ jobs:
             git commit -m "Sync source tree from build archive"
             git push
           fi
+
+      - name: Restore signing key
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "KEYSTORE_B64 secret is missing"; exit 1; fi
+          mkdir -p "$(dirname "$KEYSTORE_PATH")"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" | head -3
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -94,7 +108,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="جديد في 1.1: بعد إزالة الخلفية الصورة بتتحفظ PNG بخلفية شفافة (في الجاليري والمشاركة)، وإصلاحات صغيرة."
+          NOTES="1.2: مفتاح توقيع جديد للتطبيق (لازم تثبيت مرة واحدة من جديد)، ومعاه تحسين 1.1: بعد إزالة الخلفية الصورة بتتحفظ PNG بخلفية شفافة."
           if gh release view "v$VER" >/dev/null 2>&1; then
             gh release upload "v$VER" "out/MoamenEdit-$VER.apk" --clobber
           else
