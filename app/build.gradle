@@ -11,17 +11,23 @@ android {
         applicationId "com.moamen.edit"
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
         release {
-            storeFile file("../keystore/moamen-edit.jks")
-            storePassword "MoamenEdit2026"
-            keyAlias "moamenedit"
-            keyPassword "MoamenEdit2026"
+            // The signing key never lives in this repo. CI restores it from
+            // repository secrets into the path in KEYSTORE_PATH.
+            def ksPath = System.getenv("KEYSTORE_PATH")
+            if (ksPath == null || ksPath.isEmpty()) {
+                throw new GradleException("KEYSTORE_PATH is not set. The signing keystore comes from repository secrets (see .github/workflows/build.yml).")
+            }
+            storeFile file(ksPath)
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias System.getenv("KEY_ALIAS")
+            keyPassword System.getenv("KEY_PASSWORD")
         }
     }
 
