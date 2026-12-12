@@ -3,3 +3,8 @@ build/
 local.properties
 *.iml
 .idea/
+
+# signing material never goes in the repo
+keystore/
+*.jks
+*.keystore
